@@ -1,0 +1,21 @@
+*.iml
+.gradle
+.kotlin/
+/local.properties
+local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+*.log
+
+# Sensitive credentials and API configs
+**/google-services.json
+.env
+.env.*
+*service-account*.json
+*firebase-adminsdk*.json
+*.jks
+*.keystore
