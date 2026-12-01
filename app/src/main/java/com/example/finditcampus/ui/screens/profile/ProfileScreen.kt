@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -50,6 +51,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
     onItemClick: (String) -> Unit = {},
     onManageClaimsClick: (() -> Unit)? = null,
+    onAdminDashboardClick: (() -> Unit)? = null,
     viewModel: ProfileViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -115,6 +117,16 @@ fun ProfileScreen(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+
+        if (uiState.isAdmin && onAdminDashboardClick != null) {
+            Button(
+                onClick = onAdminDashboardClick,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Admin Dashboard")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
         if (onManageClaimsClick != null) {
             FilledTonalButton(

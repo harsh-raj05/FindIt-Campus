@@ -48,4 +48,16 @@ interface ClaimDao {
 
     @Query("UPDATE claims SET syncStatus = :syncStatus, updatedAt = :updatedAt WHERE id = :claimId")
     suspend fun updateSyncStatus(claimId: String, syncStatus: String, updatedAt: Long)
+
+    @Query("SELECT id FROM claims WHERE ownerId = :ownerId AND syncStatus = 'SYNCED'")
+    suspend fun getSyncedClaimIdsForOwner(ownerId: String): List<String>
+
+    @Query("SELECT id FROM claims WHERE claimantId = :claimantId AND syncStatus = 'SYNCED'")
+    suspend fun getSyncedClaimIdsForClaimant(claimantId: String): List<String>
+
+    @Query("DELETE FROM claims WHERE itemId = :itemId")
+    suspend fun deleteClaimsForItem(itemId: String)
+
+    @Query("DELETE FROM claims WHERE id = :claimId")
+    suspend fun deleteClaimById(claimId: String)
 }

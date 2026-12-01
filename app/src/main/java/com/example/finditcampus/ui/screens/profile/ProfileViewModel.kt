@@ -21,8 +21,9 @@ class ProfileViewModel(
 
     val uiState: StateFlow<ProfileUiState> = combine(
         repository.getItems(),
-        authRepository.currentUserFlow
-    ) { allItems, currentUser ->
+        authRepository.currentUserFlow,
+        authRepository.isAdminFlow
+    ) { allItems, currentUser, isAdmin ->
         val myPosts = allItems.filter { it.isMyPost && it.status != ItemStatus.RECOVERED }
         val recoveredItems = allItems.filter { it.status == ItemStatus.RECOVERED }
 
@@ -40,6 +41,7 @@ class ProfileViewModel(
             email = email,
             myPosts = myPosts,
             recoveredItems = recoveredItems,
+            isAdmin = isAdmin,
             isLoading = false
         )
     }.stateIn(

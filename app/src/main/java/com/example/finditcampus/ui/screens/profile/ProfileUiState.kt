@@ -9,5 +9,6 @@ data class ProfileUiState(
     val email: String = "alex.smith@student.campus.edu",
     val myPosts: List<Item> = emptyList(),
     val recoveredItems: List<Item> = emptyList(),
+    val isAdmin: Boolean = false,
     val isLoading: Boolean = false
 )

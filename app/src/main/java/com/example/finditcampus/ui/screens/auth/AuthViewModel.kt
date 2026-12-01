@@ -26,6 +26,13 @@ class AuthViewModel(
                 _uiState.update { it.copy(currentUser = user, isLoading = false) }
             }
         }
+        viewModelScope.launch {
+            authRepository.authNoticeFlow.collect { notice ->
+                if (!notice.isNullOrBlank()) {
+                    _uiState.update { it.copy(errorMessage = notice, isLoading = false) }
+                }
+            }
+        }
     }
 
     fun onEmailChanged(email: String) {
@@ -71,6 +78,7 @@ class AuthViewModel(
     }
 
     fun clearError() {
+        authRepository.clearAuthNotice()
         _uiState.update {
             it.copy(
                 errorMessage = null,

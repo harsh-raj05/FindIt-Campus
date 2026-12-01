@@ -29,6 +29,8 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
         fun createRoute(itemId: String? = null) =
             if (itemId != null) "claim_management?itemId=$itemId" else "claim_management"
     }
+
+    object AdminDashboard : Screen("admin_dashboard", "Admin Dashboard")
 }
 
 val bottomNavScreens = listOf(

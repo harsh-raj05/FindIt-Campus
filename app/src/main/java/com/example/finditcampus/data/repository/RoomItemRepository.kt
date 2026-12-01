@@ -82,9 +82,12 @@ class RoomItemRepository private constructor(
                             Log.w("RoomItemRepository", "Realtime items listener error", error)
                             return@addSnapshotListener
                         }
-                        snapshot?.documents?.let { docs ->
+                        snapshot?.let { snap ->
                             syncScope.launch {
-                                docs.forEach { doc -> upsertRemoteItemDocument(doc, uid) }
+                                snap.documents.forEach { doc -> upsertRemoteItemDocument(doc, uid) }
+                                if (!snap.metadata.isFromCache) {
+                                    reconcileDeletedRemoteItems(snap.documents)
+                                }
                             }
                         }
                     }
@@ -98,9 +101,12 @@ class RoomItemRepository private constructor(
                             return@addSnapshotListener
                         }
                         _claimsSyncError.value = null
-                        snapshot?.documents?.let { docs ->
+                        snapshot?.let { snap ->
                             syncScope.launch {
-                                docs.forEach { doc -> upsertRemoteClaimDocument(doc) }
+                                snap.documents.forEach { doc -> upsertRemoteClaimDocument(doc) }
+                                if (!snap.metadata.isFromCache) {
+                                    reconcileDeletedOwnerClaims(uid, snap.documents)
+                                }
                             }
                         }
                     }
@@ -113,9 +119,12 @@ class RoomItemRepository private constructor(
                             _claimsSyncError.value = "Could not sync your claims: ${error.localizedMessage}"
                             return@addSnapshotListener
                         }
-                        snapshot?.documents?.let { docs ->
+                        snapshot?.let { snap ->
                             syncScope.launch {
-                                docs.forEach { doc -> upsertRemoteClaimDocument(doc) }
+                                snap.documents.forEach { doc -> upsertRemoteClaimDocument(doc) }
+                                if (!snap.metadata.isFromCache) {
+                                    reconcileDeletedClaimantClaims(uid, snap.documents)
+                                }
                             }
                         }
                     }
@@ -205,6 +214,7 @@ class RoomItemRepository private constructor(
     override suspend fun deleteItem(itemId: String) = withContext(Dispatchers.IO) {
         val localItem = itemDao.getItemEntityByIdSync(itemId)
         itemDao.deleteItemById(itemId)
+        claimDao.deleteClaimsForItem(itemId)
 
         val currentUserId = try { firebaseAuth.currentUser?.uid } catch (_: Exception) { null }
         if (localItem != null && currentUserId != null && (localItem.ownerUid == currentUserId || localItem.isMyPost)) {
@@ -216,6 +226,24 @@ class RoomItemRepository private constructor(
                 Log.e("RoomItemRepository", "Failed to delete item from Firestore", e)
             }
         }
+    }
+
+    internal suspend fun deleteLocalItemAndClaims(itemId: String) = withContext(Dispatchers.IO) {
+        itemDao.deleteItemById(itemId)
+        claimDao.deleteClaimsForItem(itemId)
+    }
+
+    internal suspend fun markLocalClaimRejected(claimId: String) = withContext(Dispatchers.IO) {
+        claimDao.updateClaimStatus(
+            claimId = claimId,
+            status = ClaimStatus.REJECTED.name,
+            updatedAt = System.currentTimeMillis(),
+            syncStatus = SyncStatus.SYNCED.name
+        )
+    }
+
+    internal suspend fun deleteLocalClaim(claimId: String) = withContext(Dispatchers.IO) {
+        claimDao.deleteClaimById(claimId)
     }
 
     override suspend fun updateItemStatus(itemId: String, status: ItemStatus) = withContext(Dispatchers.IO) {
@@ -278,8 +306,13 @@ class RoomItemRepository private constructor(
             val snapshot = withTimeoutOrNull(8000L) {
                 firestore.collection("items").get().awaitTask()
             }
-            snapshot?.documents?.forEach { doc ->
-                upsertRemoteItemDocument(doc, currentUserId)
+            snapshot?.let { snap ->
+                snap.documents.forEach { doc ->
+                    upsertRemoteItemDocument(doc, currentUserId)
+                }
+                if (!snap.metadata.isFromCache) {
+                    reconcileDeletedRemoteItems(snap.documents)
+                }
             }
         } catch (e: Exception) {
             Log.e("RoomItemRepository", "Error fetching cloud items from Firestore", e)
@@ -287,6 +320,41 @@ class RoomItemRepository private constructor(
 
         // Step 3: Sync claims belonging to current user (as owner or claimant)
         syncClaimsWithCloud(currentUserId)
+    }
+
+    private suspend fun reconcileDeletedRemoteItems(docs: List<DocumentSnapshot>) {
+        try {
+            val cloudIds = docs.map { it.getString("id") ?: it.id }.toSet()
+            val localSyncedIds = itemDao.getSyncedOwnedItemIds()
+            localSyncedIds.filter { it !in cloudIds }.forEach { removedId ->
+                itemDao.deleteItemById(removedId)
+                claimDao.deleteClaimsForItem(removedId)
+            }
+        } catch (e: Exception) {
+            Log.w("RoomItemRepository", "Failed reconciling removed cloud items", e)
+        }
+    }
+
+    private suspend fun reconcileDeletedOwnerClaims(ownerId: String, docs: List<DocumentSnapshot>) {
+        try {
+            val cloudIds = docs.map { it.getString("id") ?: it.id }.toSet()
+            claimDao.getSyncedClaimIdsForOwner(ownerId)
+                .filter { it !in cloudIds }
+                .forEach { claimDao.deleteClaimById(it) }
+        } catch (e: Exception) {
+            Log.w("RoomItemRepository", "Failed reconciling removed owner claims", e)
+        }
+    }
+
+    private suspend fun reconcileDeletedClaimantClaims(claimantId: String, docs: List<DocumentSnapshot>) {
+        try {
+            val cloudIds = docs.map { it.getString("id") ?: it.id }.toSet()
+            claimDao.getSyncedClaimIdsForClaimant(claimantId)
+                .filter { it !in cloudIds }
+                .forEach { claimDao.deleteClaimById(it) }
+        } catch (e: Exception) {
+            Log.w("RoomItemRepository", "Failed reconciling removed claimant claims", e)
+        }
     }
 
     private suspend fun upsertRemoteItemDocument(doc: DocumentSnapshot, currentUserId: String) {
@@ -600,6 +668,13 @@ class RoomItemRepository private constructor(
                     _claimsSyncError.value = null
                     snapshot.documents.forEach { doc ->
                         upsertRemoteClaimDocument(doc)
+                    }
+                    if (!snapshot.metadata.isFromCache) {
+                        if (field == "ownerId") {
+                            reconcileDeletedOwnerClaims(currentUserId, snapshot.documents)
+                        } else {
+                            reconcileDeletedClaimantClaims(currentUserId, snapshot.documents)
+                        }
                     }
                 }
             } catch (e: Exception) {

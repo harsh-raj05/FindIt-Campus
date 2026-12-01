@@ -24,6 +24,9 @@ interface ItemDao {
     @Query("SELECT * FROM items WHERE syncStatus = 'PENDING'")
     suspend fun getPendingItems(): List<ItemEntity>
 
+    @Query("SELECT id FROM items WHERE ownerUid IS NOT NULL AND syncStatus = 'SYNCED'")
+    suspend fun getSyncedOwnedItemIds(): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertItem(item: ItemEntity)
 

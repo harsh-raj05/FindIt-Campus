@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -26,9 +27,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.finditcampus.data.repository.FirebaseAuthRepository
 import com.example.finditcampus.ui.components.FindItBottomBar
 import com.example.finditcampus.ui.components.FindItTopBar
 import com.example.finditcampus.ui.navigation.Screen
+import com.example.finditcampus.ui.screens.admin.AdminDashboardScreen
 import com.example.finditcampus.ui.screens.claim.ClaimManagementScreen
 import com.example.finditcampus.ui.screens.claim.ClaimVerificationScreen
 import com.example.finditcampus.ui.screens.detail.ItemDetailScreen
@@ -46,6 +49,7 @@ fun FindItCampusApp(
     onNotificationHandled: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val isAdmin by FirebaseAuthRepository.getInstance().isAdminFlow.collectAsStateWithLifecycle(initialValue = false)
     var hasRequestedNotificationPermission by rememberSaveable { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -95,7 +99,22 @@ fun FindItCampusApp(
         currentRoute?.startsWith("item_detail") == true -> "Item Details"
         currentRoute?.startsWith("claim_item") == true -> "Claim Verification"
         currentRoute?.startsWith("claim_management") == true -> "Claims & Verification"
+        currentRoute == Screen.AdminDashboard.route -> "Admin Dashboard"
         else -> "FindIt Campus"
+    }
+
+    LaunchedEffect(currentRoute, isAdmin) {
+        if (currentRoute == Screen.AdminDashboard.route && !isAdmin) {
+            Toast.makeText(
+                context,
+                "Access denied: Administrator privileges required.",
+                Toast.LENGTH_SHORT
+            ).show()
+            navController.navigate(Screen.Home.route) {
+                popUpTo(Screen.Home.route) { inclusive = false }
+                launchSingleTop = true
+            }
+        }
     }
 
     val mainBottomNavRoutes = listOf(
@@ -180,8 +199,28 @@ fun FindItCampusApp(
                     },
                     onManageClaimsClick = {
                         navController.navigate(Screen.ClaimManagement.createRoute())
+                    },
+                    onAdminDashboardClick = if (isAdmin) {
+                        { navController.navigate(Screen.AdminDashboard.route) }
+                    } else {
+                        null
                     }
                 )
+            }
+            composable(Screen.AdminDashboard.route) {
+                if (isAdmin) {
+                    AdminDashboardScreen(
+                        onItemClick = { selectedItemId ->
+                            navController.navigate(Screen.ItemDetail.createRoute(selectedItemId))
+                        },
+                        onUnauthorizedAccess = {
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Home.route) { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
             }
             composable(Screen.ItemDetail.route) { backStackEntry ->
                 val itemId = backStackEntry.arguments?.getString("itemId") ?: ""
