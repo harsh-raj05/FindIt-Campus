@@ -1,5 +1,6 @@
 package com.example.finditcampus.ui.screens.search
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finditcampus.data.model.ItemType
+import com.example.finditcampus.ui.components.EmptyStateView
 import com.example.finditcampus.ui.components.ItemCard
 
 @Composable
@@ -44,6 +48,7 @@ fun SearchScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp)
     ) {
         Spacer(modifier = Modifier.height(12.dp))
@@ -54,7 +59,8 @@ fun SearchScreen(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = "Search Icon"
+                    contentDescription = "Search Icon",
+                    tint = MaterialTheme.colorScheme.primary
                 )
             },
             trailingIcon = {
@@ -67,8 +73,9 @@ fun SearchScreen(
                     }
                 }
             },
-            label = { Text("Search item name, campus location, building...") },
+            label = { Text("Search items or campus locations") },
             placeholder = { Text("e.g. Earbuds, Library, Block A, Cafeteria") },
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
@@ -82,28 +89,35 @@ fun SearchScreen(
         ) {
             Text(
                 text = "Filter:",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            val chipColors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.primary
+            )
             FilterChip(
                 selected = uiState.selectedFilter == null,
                 onClick = { viewModel.onFilterSelect(null) },
-                label = { Text("All") }
+                label = { Text("All") },
+                colors = chipColors
             )
             FilterChip(
                 selected = uiState.selectedFilter == ItemType.LOST,
                 onClick = { viewModel.onFilterSelect(ItemType.LOST) },
-                label = { Text("Lost") }
+                label = { Text("Lost") },
+                colors = chipColors
             )
             FilterChip(
                 selected = uiState.selectedFilter == ItemType.FOUND,
                 onClick = { viewModel.onFilterSelect(ItemType.FOUND) },
-                label = { Text("Found") }
+                label = { Text("Found") },
+                colors = chipColors
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         if (uiState.isLoading) {
             Box(
@@ -113,30 +127,18 @@ fun SearchScreen(
                 CircularProgressIndicator()
             }
         } else if (uiState.searchResults.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "No matching items found",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Try searching with different keywords or location names.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            }
+            EmptyStateView(
+                icon = Icons.Default.Search,
+                title = "No matching items found",
+                subtitle = "Try searching with different keywords, buildings, or filter types.",
+                modifier = Modifier.fillMaxSize()
+            )
         } else {
             Text(
-                text = "Found ${uiState.searchResults.size} item(s)",
+                text = "${uiState.searchResults.size} matching item(s)",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 

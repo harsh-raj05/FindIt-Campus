@@ -1,6 +1,7 @@
 package com.example.finditcampus.ui.screens.claim
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finditcampus.data.model.ItemStatus
 import com.example.finditcampus.data.model.ItemType
+import com.example.finditcampus.ui.components.FeedbackBanner
 
 @Composable
 fun ClaimVerificationScreen(
@@ -89,6 +91,7 @@ fun ClaimVerificationScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -199,19 +202,7 @@ fun ClaimVerificationScreen(
 
         uiState.errorMessage?.let { error ->
             Spacer(modifier = Modifier.height(12.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                )
-            ) {
-                Text(
-                    text = "⚠️ $error",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.padding(12.dp)
-                )
-            }
+            FeedbackBanner(message = error, isError = true)
         }
 
         Spacer(modifier = Modifier.height(20.dp))

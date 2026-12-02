@@ -1,6 +1,7 @@
 package com.example.finditcampus.ui.screens.claim
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -43,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,10 +53,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finditcampus.data.model.Claim
 import com.example.finditcampus.data.model.ClaimStatus
 import com.example.finditcampus.data.model.Item
+import com.example.finditcampus.ui.components.EmptyStateView
+import com.example.finditcampus.ui.components.FeedbackBanner
+import com.example.finditcampus.ui.components.UnifiedClaimStatusBadge
 import com.example.finditcampus.ui.theme.FoundGreen
 import com.example.finditcampus.ui.theme.FoundGreenContainer
 import com.example.finditcampus.ui.theme.LostRed
 import com.example.finditcampus.ui.theme.LostRedContainer
+import com.example.finditcampus.ui.theme.WarningAmber
+import com.example.finditcampus.ui.theme.WarningAmberContainer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -106,6 +112,7 @@ fun ClaimManagementScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp)
     ) {
         Spacer(modifier = Modifier.height(8.dp))
@@ -163,36 +170,12 @@ fun ClaimManagementScreen(
 
         uiState.cloudSyncError?.let { syncErr ->
             Spacer(modifier = Modifier.height(10.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                )
-            ) {
-                Text(
-                    text = "⚠️ $syncErr",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.padding(12.dp)
-                )
-            }
+            FeedbackBanner(message = syncErr, isError = true)
         }
 
         uiState.errorMessage?.let { err ->
             Spacer(modifier = Modifier.height(10.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                )
-            ) {
-                Text(
-                    text = "⚠️ $err",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.padding(12.dp)
-                )
-            }
+            FeedbackBanner(message = err, isError = true)
         }
 
         if (selectedTabIndex == 0 && !uiState.filterItemId.isNullOrBlank()) {
@@ -221,8 +204,9 @@ fun ClaimManagementScreen(
             }
         } else if (selectedTabIndex == 0) {
             if (displayedIncoming.isEmpty()) {
-                EmptyClaimsView(
-                    message = "No incoming claim requests yet.",
+                EmptyStateView(
+                    icon = Icons.Default.Info,
+                    title = "No incoming claim requests yet",
                     subtitle = "When someone claims one of your found items, their verification answers will appear here.",
                     modifier = Modifier.weight(1f)
                 )
@@ -252,8 +236,9 @@ fun ClaimManagementScreen(
             }
         } else {
             if (uiState.mySubmittedClaims.isEmpty()) {
-                EmptyClaimsView(
-                    message = "You haven't submitted any claims yet.",
+                EmptyStateView(
+                    icon = Icons.Default.Info,
+                    title = "No submitted claims yet",
                     subtitle = "Open any active Found item and tap \"Claim This Item\" to submit a verification request.",
                     modifier = Modifier.weight(1f)
                 )
@@ -344,7 +329,9 @@ private fun IncomingClaimCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -386,18 +373,10 @@ private fun IncomingClaimCard(
 
             if (claim.status == ClaimStatus.APPROVED) {
                 Spacer(modifier = Modifier.height(10.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = FoundGreenContainer)
-                ) {
-                    Text(
-                        text = "✓ Claim approved. Coordinate physical handover with ${claim.claimantEmail}.",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = FoundGreen,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
+                FeedbackBanner(
+                    message = "Claim approved. Coordinate physical handover with ${claim.claimantEmail}.",
+                    isError = false
+                )
             } else if (claim.status == ClaimStatus.PENDING && canManage) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
@@ -436,7 +415,9 @@ private fun MySubmittedClaimCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -477,13 +458,14 @@ private fun MySubmittedClaimCard(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color(0xFFFFF3E0)
+                            containerColor = WarningAmberContainer
                         )
                     ) {
                         Text(
-                            text = "⏳ Pending verification by the item finder.",
+                            text = "Pending verification by the item finder.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFE65100),
+                            color = WarningAmber,
+                            fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(10.dp)
                         )
                     }
@@ -495,7 +477,7 @@ private fun MySubmittedClaimCard(
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
                             Text(
-                                text = "✓ Claim Approved!",
+                                text = "Claim Approved",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = FoundGreen
@@ -518,17 +500,10 @@ private fun MySubmittedClaimCard(
                     }
                 }
                 ClaimStatus.REJECTED -> {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = LostRedContainer)
-                    ) {
-                        Text(
-                            text = "This claim request was rejected by the item finder.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LostRed,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
+                    FeedbackBanner(
+                        message = "This claim request was rejected by the item finder.",
+                        isError = true
+                    )
                 }
             }
         }
@@ -537,25 +512,7 @@ private fun MySubmittedClaimCard(
 
 @Composable
 fun ClaimStatusBadge(status: ClaimStatus) {
-    val (bg, fg) = when (status) {
-        ClaimStatus.PENDING -> Color(0xFFFFF3E0) to Color(0xFFE65100)
-        ClaimStatus.APPROVED -> FoundGreenContainer to FoundGreen
-        ClaimStatus.REJECTED -> LostRedContainer to LostRed
-    }
-
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(bg)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = status.displayName.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = fg,
-            fontWeight = FontWeight.Bold
-        )
-    }
+    UnifiedClaimStatusBadge(status = status)
 }
 
 @Composable

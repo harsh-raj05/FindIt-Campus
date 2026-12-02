@@ -157,6 +157,13 @@ fun FindItCampusApp(
                 HomeScreen(
                     onItemClick = { itemId ->
                         navController.navigate(Screen.ItemDetail.createRoute(itemId))
+                    },
+                    onSearchClick = {
+                        navController.navigate(Screen.Search.route) {
+                            popUpTo(Screen.Home.route) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 )
             }

@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -35,6 +39,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +70,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.finditcampus.data.model.Category
 import com.example.finditcampus.data.model.Item
 import com.example.finditcampus.data.model.ItemType
+import com.example.finditcampus.ui.components.FeedbackBanner
 import com.example.finditcampus.ui.components.ItemCard
 import com.example.finditcampus.ui.components.NetworkImage
 import com.example.finditcampus.ui.screens.map.CAMPUS_CENTER
@@ -117,6 +123,7 @@ fun PostItemScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
@@ -312,12 +319,21 @@ fun PostItemScreen(
                 )
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "✅ ${uiState.imageUploadSuccessMessage ?: "Image Uploaded Successfully!"}",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = uiState.imageUploadSuccessMessage ?: "Image Uploaded Successfully!",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
 
                     uiState.uploadedImageUrl?.let { url ->
                         Spacer(modifier = Modifier.height(8.dp))
@@ -377,19 +393,7 @@ fun PostItemScreen(
 
         uiState.imageUploadErrorMessage?.let { uploadError ->
             Spacer(modifier = Modifier.height(8.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                )
-            ) {
-                Text(
-                    text = "❌ $uploadError",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.padding(12.dp)
-                )
-            }
+            FeedbackBanner(message = uploadError, isError = true)
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -437,7 +441,13 @@ fun PostItemScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Locating...")
                     } else {
-                        Text("📍 Current Location")
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Current Location")
                     }
                 }
 
@@ -445,33 +455,24 @@ fun PostItemScreen(
                     onClick = { viewModel.openMapLocationPicker() },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("🗺️ Select on Map")
+                    Icon(
+                        imageVector = Icons.Default.Place,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Select on Map")
                 }
             }
 
             uiState.locationErrorMessage?.let { locError ->
                 Spacer(modifier = Modifier.height(8.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = "⚠️ $locError",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        TextButton(
-                            onClick = { viewModel.openMapLocationPicker() },
-                            modifier = Modifier.align(Alignment.End)
-                        ) {
-                            Text("Select Location on Map Instead")
-                        }
-                    }
-                }
+                FeedbackBanner(
+                    message = locError,
+                    isError = true,
+                    actionLabel = "Select on Map",
+                    onActionClick = { viewModel.openMapLocationPicker() }
+                )
             }
 
             uiState.pendingLocationCapture?.let { pending ->
@@ -533,6 +534,7 @@ fun PostItemScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
                     )
@@ -545,12 +547,21 @@ fun PostItemScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "✓ Location Coordinates Confirmed",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Location Coordinates Confirmed",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
                             Text(
                                 text = "${LocationUtils.formatCoordinates(confirmedLat, confirmedLng)}${uiState.confirmedLocationSource?.let { " • $it" } ?: ""}",
                                 style = MaterialTheme.typography.bodySmall,
@@ -591,11 +602,16 @@ fun PostItemScreen(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
+            val chipColors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.primary
+            )
             Category.entries.forEach { cat ->
                 FilterChip(
                     selected = uiState.category == cat,
                     onClick = { viewModel.onCategoryChange(cat) },
-                    label = { Text(cat.displayName) }
+                    label = { Text(cat.displayName) },
+                    colors = chipColors
                 )
             }
         }
@@ -614,19 +630,7 @@ fun PostItemScreen(
 
         uiState.errorMessage?.let { error ->
             Spacer(modifier = Modifier.height(8.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                )
-            ) {
-                Text(
-                    text = "⚠️ $error",
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(12.dp)
-                )
-            }
+            FeedbackBanner(message = error, isError = true)
         }
 
         Spacer(modifier = Modifier.height(20.dp))
